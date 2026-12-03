@@ -25,6 +25,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "IBM Plex Sans
 header.band{background:var(--band);color:var(--bandInk);padding-bottom:clamp(64px,8vw,96px)}
 h1{font-size:clamp(30px,5vw,46px);line-height:1.1;margin:0 0 8px;text-wrap:balance;font-weight:700}
 header p{margin:0;opacity:.88;max-width:60ch}
+.quick{margin-top:22px}
+header .qday{font-size:15px;opacity:.8;margin:0 0 8px}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.q{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:14px 18px}
+.ql{display:block;font-size:15px;font-weight:600;opacity:.85}
+.q strong{display:block;font-size:clamp(24px,4vw,32px);line-height:1.25;margin:2px 0 4px;white-space:nowrap}
+.qn{display:block;font-size:14px;opacity:.8}
 main{margin-top:clamp(-72px,-7vw,-48px)}
 .panel{background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 40px -24px rgba(0,0,0,.35);overflow:hidden}
 .inputs{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px 28px;padding:24px clamp(18px,3vw,32px);border-bottom:1px solid var(--line)}
@@ -71,6 +78,13 @@ button{white-space:nowrap;flex:none;font:inherit;font-size:16px;font-weight:600;
   <div class="wrap">
     <h1>만 65세 확인 계산기</h1>
     <p>생년월일을 넣으면 만 나이와 만 65세 이상인지 바로 알려 드립니다.</p>
+    <div class="quick" aria-live="polite">
+      <p class="qday" id="qday"></p>
+      <div class="qgrid">
+        <div class="q"><span class="ql">만 65세 생년월일</span><strong id="q65"></strong><span class="qn">이 날 이전(당일 포함) 출생자는 만 65세 이상</span></div>
+        <div class="q"><span class="ql">만 65세 60일 전 생년월일</span><strong id="q60"></strong><span class="qn" id="q60n"></span></div>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -167,6 +181,11 @@ function render(){
   const t=parseRef();
   const ys=$('by').value.trim(),ms=$('bm').value.trim(),ds=$('bd').value.trim();
   const cut=cutoff(t);
+  const t60=new Date(t.getFullYear(),t.getMonth(),t.getDate()+60), cut60=cutoff(t60);
+  $('qday').textContent=`${dayNum(t)===dayNum(today())?'오늘':'기준일'} ${kdate(t)} 기준`;
+  $('q65').textContent=kdate(cut);
+  $('q60').textContent=kdate(cut60);
+  $('q60n').textContent=`이 날 이전 출생자는 60일 안에 만 65세 (${kdate(t60).replace(/ \(.\)$/,'')}까지)`;
   const cutFact=fact('기준일에 만 65세 이상인 사람',`${kdate(cut).replace(/ \(.\)$/,'')} 이전 출생`,'이 날 태어난 분까지 포함');
   const clear=msg=>{$('err').textContent=msg||'';$('big').textContent='–';$('verdict').textContent='';$('verdict').className='verdict';$('sub').textContent='';$('seal').innerHTML='';$('facts').innerHTML=cutFact;lastKey=''};
   if(!ys||!ms||!ds)return clear(ys||ms||ds?'':'');
