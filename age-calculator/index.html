@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>만 65세 확인 계산기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 주민센터 창구처럼 차분하고 또렷하게. 어르신도 한눈에 읽는 큰 글씨.
+   IDEA: 서류에 찍는 확인 도장 — 결과가 '확인' 도장으로 찍힌다.
+   PICTURE: 붉은 원형 도장(만 65세 이상) 또는 회색 점선 도장(미만)과 큰 만 나이 숫자.
+   COLOUR and TYPE: 흰 바탕, 짙은 청록 띠, 인주색 빨강 한 가지. IBM Plex Sans KR.
+   LAYOUT: 입력 한 줄 → 큰 결과 카드(도장) → 세부 정보 표. 600px 아래에선 세로로. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1515);--ink:light-dark(#141a1a,#eef3f2);--mute:light-dark(#56615f,#9fb0ad);
+--band:light-dark(#0f5752,#0a3a37);--bandInk:#f2fbf9;--card:light-dark(#f4f7f6,#162120);--line:light-dark(#d6dfdd,#2a3a38);
+--seal:light-dark(#c8302a,#ff5a4e);--ok:light-dark(#0f5752,#5fd0c4);--field:light-dark(#ffffff,#0e1515)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1040px;margin:0 auto}
+header.band{background:var(--band);color:var(--bandInk);padding-bottom:clamp(64px,8vw,96px)}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.1;margin:0 0 8px;text-wrap:balance;font-weight:700}
+header p{margin:0;opacity:.88;max-width:60ch}
+main{margin-top:clamp(-72px,-7vw,-48px)}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 40px -24px rgba(0,0,0,.35);overflow:hidden}
+.inputs{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px 28px;padding:24px clamp(18px,3vw,32px);border-bottom:1px solid var(--line)}
+fieldset{border:0;margin:0;padding:0}
+legend{font-weight:700;font-size:18px;margin-bottom:8px;padding:0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.unit{display:flex;align-items:center;gap:6px}
+.unit span{font-size:18px;color:var(--mute)}
+input{font:inherit;font-size:22px;font-weight:600;padding:8px 10px;height:54px;border:2px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);text-align:center}
+input:focus-visible,button:focus-visible{outline:3px solid var(--seal);outline-offset:2px}
+#by{width:5.2em}#bm,#bd{width:3.4em}
+input[type=date]{flex:1 1 160px;width:100%;max-width:260px;font-size:19px;text-align:start}
+button{white-space:nowrap;flex:none;font:inherit;font-size:16px;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.hint{font-size:14px;color:var(--mute);margin:8px 0 0}
+.err{color:var(--seal);font-weight:600;font-size:15px;margin:8px 0 0;min-height:1.4em}
+.result{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 28px;align-items:center;padding:clamp(22px,3vw,36px) clamp(18px,3vw,32px)}
+.age{font-size:18px;color:var(--mute);margin:0}
+.big{font-size:clamp(64px,13vw,120px);font-weight:700;line-height:1;letter-spacing:-.02em;margin:4px 0 10px;white-space:nowrap}
+.big small{font-size:.38em;font-weight:600;margin-left:4px}
+.verdict{font-size:clamp(22px,3.4vw,30px);font-weight:700;margin:0;line-height:1.3;text-wrap:balance}
+.verdict.yes{color:var(--ok)}.verdict.no{color:var(--seal)}
+.sub{margin:8px 0 0;font-size:18px}
+.seal{width:clamp(150px,26vw,220px);aspect-ratio:1;transform:rotate(-9deg)}
+.seal:empty{display:none}
+.seal svg{width:100%;height:100%;display:block}
+.stamp{animation:stamp .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes stamp{from{transform:scale(1.35);opacity:0}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.stamp{animation:none}}
+.facts{margin:0;padding:6px clamp(18px,3vw,32px) 22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.fact{background:var(--card);border-radius:12px;padding:14px 16px}
+.fact dt{font-size:14px;color:var(--mute);margin:0 0 2px}
+.fact dd{margin:0;font-size:20px;font-weight:700;line-height:1.35}
+.fact dd span{display:block;font-size:15px;font-weight:400;color:var(--mute)}
+.notes{max-width:1040px;margin:0 auto;font-size:15px;color:var(--mute)}
+.notes ul{padding-left:1.2em;margin:8px 0}
+.notes h2{font-size:18px;color:var(--ink);margin:0 0 4px}
+.sample{font-size:14px;color:var(--mute);margin:10px 0 0}
+@media(max-width:720px){.inputs{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.row{flex-wrap:nowrap;gap:6px}.unit{gap:3px}#by{width:4.4em}#bm,#bd{width:2.8em}.unit span{font-size:16px}.result{grid-template-columns:minmax(0,1fr)}.seal{justify-self:center;grid-row:1}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>만 65세 확인 계산기</h1>
+    <p>생년월일을 넣으면 만 나이와 만 65세 이상인지 바로 알려 드립니다.</p>
+  </div>
+</header>
+
+<main class="band" style="padding-top:0">
+  <div class="wrap panel">
+    <form class="inputs" id="f" autocomplete="off">
+      <fieldset>
+        <legend>생년월일</legend>
+        <div class="row">
+          <label class="unit"><input id="by" inputmode="numeric" maxlength="4" aria-label="태어난 해"><span>년</span></label>
+          <label class="unit"><input id="bm" inputmode="numeric" maxlength="2" aria-label="태어난 달"><span>월</span></label>
+          <label class="unit"><input id="bd" inputmode="numeric" maxlength="2" aria-label="태어난 날"><span>일</span></label>
+        </div>
+        <p class="hint">예) 1961 / 5 / 20 · 주민번호 앞 6자리(610520)를 연도 칸에 붙여넣어도 됩니다.</p>
+        <p class="err" id="err" role="alert"></p>
+      </fieldset>
+      <fieldset>
+        <legend>기준일</legend>
+        <div class="row">
+          <input type="date" id="ref" aria-label="기준일">
+          <button type="button" id="today">오늘</button>
+        </div>
+        <p class="hint">특정 날짜(신청일, 탑승일 등) 기준으로 확인하려면 바꾸세요.</p>
+      </fieldset>
+    </form>
+
+    <section class="result" aria-live="polite">
+      <div>
+        <p class="age" id="ageLabel">만 나이</p>
+        <p class="big" id="big">–</p>
+        <p class="verdict" id="verdict"></p>
+        <p class="sub" id="sub"></p>
+      </div>
+      <div class="seal" id="seal" aria-hidden="true"></div>
+    </section>
+
+    <dl class="facts" id="facts"></dl>
+  </div>
+  <p class="sample wrap" id="sampleNote">처음 화면의 1961년 5월 20일은 예시입니다. 본인 생년월일로 바꿔 보세요.</p>
+</main>
+
+<section class="band" style="padding-top:0">
+  <div class="notes">
+    <h2>계산 기준</h2>
+    <ul>
+      <li>만 나이는 태어난 날을 0세로 하고, 생일이 지날 때마다 1살씩 더합니다(2023년 6월 28일부터 법적·사회적 나이는 만 나이로 통일).</li>
+      <li>생일 당일부터 한 살이 늘어난 것으로 봅니다. 예) 1961년 5월 20일생은 2026년 5월 20일부터 만 65세.</li>
+      <li>2월 29일생은 평년에는 3월 1일에 나이가 늘어나는 것으로 계산했습니다(민법 기간 계산 방식).</li>
+      <li>지하철 경로우대, 기초연금 등 제도마다 적용 시점(생일 당일, 생일이 속한 달 등)이 다를 수 있으니 정확한 자격은 해당 기관에 확인하세요.</li>
+    </ul>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const W=['일','월','화','수','목','금','토'];
+const pad=n=>String(n).padStart(2,'0');
+const leap=y=>(y%4===0&&y%100!==0)||y%400===0;
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const kdate=d=>`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${W[d.getDay()]})`;
+const dayNum=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5;
+const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+
+// 그 해의 '생일' (2월 29일생은 평년엔 3월 1일)
+function bdayIn(y,m,d){return (m===2&&d===29&&!leap(y))?new Date(y,2,1):new Date(y,m-1,d)}
+function ageOn(b,t){let a=t.getFullYear()-b.y;if(t<bdayIn(t.getFullYear(),b.m,b.d))a--;return a}
+// 기준일에 만 65세 이상이 되려면 이 날짜 이전(포함)에 태어나야 함
+function cutoff(t){const y=t.getFullYear()-65,m=t.getMonth(),d=t.getDate();const c=new Date(y,m,d);return c.getMonth()!==m?new Date(y,m+1,0):c}
+
+function parseRef(){const v=$('ref').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return today();const [y,m,d]=v.split('-').map(Number);return new Date(y,m-1,d)}
+
+function sealSVG(yes,age){
+  const c=yes?'var(--seal)':'var(--mute)';
+  const dash=yes?'':'stroke-dasharray="7 6"';
+  const top=yes?'확인':'미달';
+  const mid=yes?'만 65세':'만 65세';
+  const bot=yes?'이상':'미만';
+  return `<svg viewBox="0 0 200 200" class="stamp">
+  <circle cx="100" cy="100" r="92" fill="none" stroke="${c}" stroke-width="8" ${dash}/>
+  <circle cx="100" cy="100" r="78" fill="none" stroke="${c}" stroke-width="2.5"/>
+  <line x1="40" y1="74" x2="160" y2="74" stroke="${c}" stroke-width="2.5"/>
+  <line x1="40" y1="134" x2="160" y2="134" stroke="${c}" stroke-width="2.5"/>
+  <text x="100" y="62" text-anchor="middle" fill="${c}" font-size="22" font-weight="700" font-family="IBM Plex Sans KR,sans-serif">${top}</text>
+  <text x="100" y="116" text-anchor="middle" fill="${c}" font-size="36" font-weight="700" font-family="IBM Plex Sans KR,sans-serif">${mid}</text>
+  <text x="100" y="162" text-anchor="middle" fill="${c}" font-size="24" font-weight="700" font-family="IBM Plex Sans KR,sans-serif">${bot}</text>
+  </svg>`;
+}
+
+function fact(label,val,note){return `<div class="fact"><dt>${label}</dt><dd>${val}${note?`<span>${note}</span>`:''}</dd></div>`}
+
+let lastKey='';
+function render(){
+  const t=parseRef();
+  const ys=$('by').value.trim(),ms=$('bm').value.trim(),ds=$('bd').value.trim();
+  const cut=cutoff(t);
+  const cutFact=fact('기준일에 만 65세 이상인 사람',`${kdate(cut).replace(/ \(.\)$/,'')} 이전 출생`,'이 날 태어난 분까지 포함');
+  const clear=msg=>{$('err').textContent=msg||'';$('big').textContent='–';$('verdict').textContent='';$('verdict').className='verdict';$('sub').textContent='';$('seal').innerHTML='';$('facts').innerHTML=cutFact;lastKey=''};
+  if(!ys||!ms||!ds)return clear(ys||ms||ds?'':'');
+  const b={y:+ys,m:+ms,d:+ds};
+  if(!/^\d{4}$/.test(ys)||b.y<1880)return clear('태어난 해를 4자리로 입력해 주세요. (예: 1961)');
+  if(!(b.m>=1&&b.m<=12))return clear('월은 1~12 사이로 입력해 주세요.');
+  const bd=new Date(b.y,b.m-1,b.d);
+  if(!(b.d>=1)||bd.getMonth()!==b.m-1)return clear(`${b.y}년 ${b.m}월에는 ${b.d}일이 없습니다.`);
+  if(bd>t)return clear('생년월일이 기준일보다 늦습니다.');
+  $('err').textContent='';
+  const a=ageOn(b,t), yes=a>=65;
+  const d65=bdayIn(b.y+65,b.m,b.d), diff=dayNum(d65)-dayNum(t);
+  $('big').innerHTML=`만 ${a}<small>세</small>`;
+  $('verdict').className='verdict '+(yes?'yes':'no');
+  $('verdict').textContent=yes?'만 65세 이상입니다':'만 65세 미만입니다';
+  $('sub').textContent=yes
+    ?(diff===0?'기준일이 바로 만 65세가 되는 날입니다.':`${kdate(d65)}부터 만 65세 (${(-diff).toLocaleString()}일 지남)`)
+    :`${kdate(d65)}에 만 65세가 됩니다 · ${diff.toLocaleString()}일 남음`;
+  const key=yes+'|'+a;
+  if(key!==lastKey){$('seal').innerHTML=sealSVG(yes,a);lastKey=key}
+  const thisB=bdayIn(t.getFullYear(),b.m,b.d);
+  const nextB=t<thisB?thisB:bdayIn(t.getFullYear()+1,b.m,b.d);
+  const toNext=dayNum(nextB)-dayNum(t);
+  const korean=t.getFullYear()-b.y+1;
+  $('facts').innerHTML=[
+    fact('만 65세가 되는 날',kdate(d65),yes?'이미 지났습니다':`D-${diff.toLocaleString()}`),
+    fact('올해 생일',t>=thisB?'지났습니다':'아직 안 지났습니다',`올해 생일: ${kdate(thisB)}`),
+    fact('다음 생일까지',`${toNext.toLocaleString()}일`,`${kdate(nextB)} · 만 ${ageOn(b,nextB)}세`),
+    cutFact,
+    fact('참고: 연 나이 / 옛 한국식 나이',`${korean-1}세 / ${korean}세`,'공식 기준은 만 나이')
+  ].join('');
+  try{localStorage.setItem('age65',JSON.stringify({ys,ms,ds}))}catch(e){}
+}
+
+function splitPaste(e){
+  const raw=(e.clipboardData||window.clipboardData)?.getData('text')||'';
+  const digits=raw.replace(/\D/g,'');
+  let y,m,d;
+  if(digits.length===8){y=digits.slice(0,4);m=digits.slice(4,6);d=digits.slice(6,8)}
+  else if(digits.length>=6&&digits.length<=7||digits.length===13){
+    const yy=+digits.slice(0,2),s=digits.length>=7?digits[6]:'';
+    const cen=(s==='3'||s==='4'||s==='7'||s==='8')?2000:(s==='9'||s==='0')?1800:(s?1900:(yy>(today().getFullYear()%100)?1900:2000));
+    y=String(cen+yy);m=digits.slice(2,4);d=digits.slice(4,6);
+  } else return;
+  e.preventDefault();
+  $('by').value=y;$('bm').value=String(+m);$('bd').value=String(+d);render();
+}
+
+$('by').addEventListener('paste',splitPaste);
+for(const id of ['by','bm','bd'])$(id).addEventListener('input',e=>{
+  const el=e.target;el.value=el.value.replace(/\D/g,'');
+  if(id==='by'&&el.value.length===4)$('bm').focus();
+  if(id==='bm'&&(el.value.length===2||+el.value>1))$('bd').focus();
+  $('sampleNote').hidden=true;render();
+});
+$('ref').addEventListener('input',render);
+$('today').addEventListener('click',()=>{$('ref').value=iso(today());render()});
+$('f').addEventListener('submit',e=>e.preventDefault());
+
+$('ref').value=iso(today());
+let saved=null;try{saved=JSON.parse(localStorage.getItem('age65')||'null')}catch(e){}
+if(saved&&saved.ys){$('by').value=saved.ys;$('bm').value=saved.ms;$('bd').value=saved.ds;$('sampleNote').hidden=true}
+else{$('by').value='1961';$('bm').value='5';$('bd').value='20'}
+render();
+}
+</script>
+</body>
+</html>
