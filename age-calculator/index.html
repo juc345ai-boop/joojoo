@@ -206,16 +206,9 @@ function render(){
     :`${kdate(d65)}에 만 65세가 됩니다 · ${diff.toLocaleString()}일 남음`;
   const key=yes+'|'+a;
   if(key!==lastKey){$('seal').innerHTML=sealSVG(yes,a);lastKey=key}
-  const thisB=bdayIn(t.getFullYear(),b.m,b.d);
-  const nextB=t<thisB?thisB:bdayIn(t.getFullYear()+1,b.m,b.d);
-  const toNext=dayNum(nextB)-dayNum(t);
-  const korean=t.getFullYear()-b.y+1;
   $('facts').innerHTML=[
     fact('만 65세가 되는 날',kdate(d65),yes?'이미 지났습니다':`D-${diff.toLocaleString()}`),
-    fact('올해 생일',t>=thisB?'지났습니다':'아직 안 지났습니다',`올해 생일: ${kdate(thisB)}`),
-    fact('다음 생일까지',`${toNext.toLocaleString()}일`,`${kdate(nextB)} · 만 ${ageOn(b,nextB)}세`),
     cutFact,
-    fact('참고: 연 나이 / 옛 한국식 나이',`${korean-1}세 / ${korean}세`,'공식 기준은 만 나이')
   ].join('');
   try{localStorage.setItem('age65',JSON.stringify({ys,ms,ds}))}catch(e){}
 }
